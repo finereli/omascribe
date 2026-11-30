@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "omascribe",
+  "name": "Omascribe",
+  "version": "0.1.0",
+  "author": "Eli Finer",
+  "license": "MIT",
+  "description": "Records and transcribes your calls in any app, from the bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Omascribe",
+    "description": "Call recording status, the live transcript, recent calls, and auto-record.",
+    "category": "Status",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

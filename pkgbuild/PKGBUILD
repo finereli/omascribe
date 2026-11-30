@@ -1,0 +1,28 @@
+pkgname=omascribe
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Records and transcribes your calls in any app, from the Omarchy bar'
+arch=('x86_64' 'aarch64')
+url='https://github.com/finereli/omascribe'
+license=('MIT')
+depends=('qt6-base' 'pipewire' 'libpulse' 'ffmpeg' 'webrtc-audio-processing-1' 'libnotify')
+makedepends=('gcc' 'make')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/.."
+  ./bin/build
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 build/omascribe "$pkgdir/usr/bin/omascribe"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/omascribe.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/omascribe.svg"
+  install -Dm644 "$startdir/omascribe.service" "$pkgdir/usr/lib/systemd/user/omascribe.service"
+  # The bar plugin. Link it into ~/.config/omarchy/plugins to use it.
+  for f in manifest.json Panel.qml Service.qml Text.js i18n/en.json; do
+    install -Dm644 "plugin/$f" "$pkgdir/usr/share/omascribe/plugin/$f"
+  done
+}

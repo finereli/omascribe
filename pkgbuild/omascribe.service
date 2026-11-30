@@ -1,0 +1,15 @@
+[Unit]
+Description=Omascribe: records and transcribes your calls
+Documentation=https://github.com/finereli/omascribe
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/omascribe serve
+Restart=on-failure
+RestartSec=2
+# A recording in progress gets its last turns transcribed before it stops.
+TimeoutStopSec=25
+
+[Install]
+WantedBy=graphical-session.target
