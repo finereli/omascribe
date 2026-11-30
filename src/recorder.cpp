@@ -10,17 +10,15 @@
 #include "transcriber.h"
 #include "turns.h"
 
-// How long to wait for the last turns to come back once the call ends. A
-// turn still out after this is left out of the transcript and counted as
-// missing.
-static const int FINISH_PATIENCE = 15'000;
 static const int CHUNK = SAMPLE_RATE / 10;
 
-Recorder::Recorder(Session session, const QString &directory, std::function<QString()> key, QObject *parent)
+Recorder::Recorder(Session session, const QString &directory, std::function<QString()> key,
+                   std::function<bool()> local, QObject *parent)
     : QObject(parent), m_session(std::move(session)), m_directory(directory), m_key(std::move(key)),
       m_transcriber(new Transcriber(m_key, this)), m_echo(std::make_unique<EchoCanceller>()),
       m_mic(new AudioSource(AudioSource::Microphone, this)),
       m_speakers(new AudioSource(AudioSource::Speakers, this)) {
+    m_transcriber->local = std::move(local);
     m_me.speaker = "me";
     m_them.speaker = "them";
     m_me.recognizer = std::make_unique<TurnRecognizer>("me", m_transcriber);
@@ -53,7 +51,6 @@ Recorder::Recorder(Session session, const QString &directory, std::function<QStr
     m_saveSoon.setInterval(500);
     connect(&m_saveSoon, &QTimer::timeout, this, &Recorder::save);
     m_patience.setSingleShot(true);
-    m_patience.setInterval(FINISH_PATIENCE);
     connect(&m_patience, &QTimer::timeout, this, &Recorder::finish);
 }
 
@@ -182,7 +179,9 @@ void Recorder::stop() {
     }
     emit changed();
     if (m_transcriber->idle()) finish();
-    else m_patience.start();
+    // A turn still out after this is left out of the transcript and counted
+    // as missing.
+    else m_patience.start(m_transcriber->finishPatienceMs());
 }
 
 void Recorder::finish() {

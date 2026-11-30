@@ -1,0 +1,21 @@
+#!/bin/bash
+# Stands in for Superwhisper: `transcribe` hands out session ids, `read` gives
+# the latest. The file `trouble` beside it says how its first turn goes wrong.
+cd "$(dirname "$0")" || exit 1
+n=$(cat n 2>/dev/null || echo 0)
+trouble=$(cat trouble)
+if [ "$1" = transcribe ]; then
+  [ -s "$2" ] || { echo '{"error":"no file"}'; exit; }
+  n=$((n+1)); echo $n > n
+  if [ "$trouble" = busy ] && [ $n = 1 ]; then echo '{"error":"Not ready: warming"}'; exit; fi
+  echo "{\"ok\":true,\"session_id\":$n}"
+else
+  now=$(date +%s)
+  if [ "$trouble" = dies ] && [ $n = 1 ]; then
+    echo "{\"session_id\":1,\"createdAt\":$now,\"error\":\"worker stopped\"}"
+  elif [ "$trouble" = dictation ] && [ $n = 1 ]; then
+    echo 5 > n; echo "{\"session_id\":5,\"createdAt\":$now,\"text\":\"not this\"}"
+  else
+    echo "{\"session_id\":$n,\"createdAt\":$now,\"text\":\"turn $n\"}"
+  fi
+fi

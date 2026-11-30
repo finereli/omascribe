@@ -25,6 +25,7 @@ static const char *USAGE = R"(Usage: omascribe <command>
   rename <title>     Rename the current or last call
   auto on|off        Record calls by itself, or not
   key <openai-key>   Set the OpenAI key
+  engine <name>      Transcribe with openai, superwhisper, or auto to pick
   transcript         Print the current or last call's transcript
   open <path>        Open a transcript in your Markdown app, or a folder
 
@@ -103,6 +104,7 @@ int main(int argc, char *argv[]) {
     if (cmd == "auto" && (a.value(1) == "on" || a.value(1) == "off"))
         return command("autoRecord", {{"on", a.value(1) == "on"}}, json);
     if (cmd == "open" && a.size() == 2) return command("open", {{"path", QFileInfo(a.value(1)).absoluteFilePath()}}, json);
+    if (cmd == "engine" && a.size() == 2) return command("engine", {{"name", a.value(1)}}, json);
     if (cmd == "key" && a.size() == 2) return command("key", {{"key", a.value(1)}}, json);
     if (cmd == "--version") { QTextStream(stdout) << app.applicationVersion() << "\n"; return 0; }
 

@@ -15,6 +15,7 @@
 
 #include "callinfo.h"
 #include "recorder.h"
+#include "transcriber.h"
 
 // The panel shows only the end of the call, the last few turns and the
 // last words of each; the file has all of it.
@@ -73,6 +74,7 @@ void Backend::loadSettings() {
     if (!f.open(QIODevice::ReadOnly)) return;
     const auto o = QJsonDocument::fromJson(f.readAll()).object();
     m_key = o["key"].toString();
+    m_engine = o["engine"].toString();
     m_autoRecord = o["autoRecord"].toBool(true);
 }
 
@@ -82,7 +84,7 @@ void Backend::saveSettings() {
     QSaveFile f(m_settingsPath);
     if (!f.open(QIODevice::WriteOnly)) return;
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(QJsonDocument(QJsonObject{{"key", m_key}, {"autoRecord", m_autoRecord}}).toJson());
+    f.write(QJsonDocument(QJsonObject{{"key", m_key}, {"autoRecord", m_autoRecord}, {"engine", m_engine}}).toJson());
     f.commit();
     emit changed();
 }
@@ -93,6 +95,22 @@ void Backend::setKey(const QString &key) {
     m_key = key.trimmed();
     saveSettings();
     if (m_problemKind == "noKey" || m_problemKind == "rejected") setProblem({}, {});
+}
+
+// Until you choose: your key if there is one, else Superwhisper if it's
+// installed, so a new install works with nothing to set up.
+QString Backend::engine() const {
+    if (!m_engine.isEmpty()) return m_engine;
+    return key().isEmpty() && !Transcriber::findSuperwhisper().isEmpty() ? QStringLiteral("superwhisper")
+                                                                         : QStringLiteral("openai");
+}
+
+void Backend::setEngine(const QString &engine) {
+    m_engine = engine;
+    saveSettings();
+    // What was wrong with the other one no longer matters.
+    if (m_problemKind != "deadMic") setProblem({}, {});
+    if (m_recorder && this->engine() == "openai" && key().isEmpty()) setProblem("noKey", {});
 }
 
 void Backend::setAutoRecord(bool on) {
@@ -125,7 +143,8 @@ void Backend::startRecording(const QString &app) {
     }
     m_followApp = app;
     m_startedAt = s.createdAt;
-    m_recorder = new Recorder(s, m_library.callDir(s.id), [this] { return key(); }, this);
+    m_recorder = new Recorder(s, m_library.callDir(s.id), [this] { return key(); },
+                              [this] { return engine() == "superwhisper"; }, this);
     connect(m_recorder, &Recorder::changed, this, [this] {
         m_shown = m_recorder->session();
         emit changed();
@@ -135,7 +154,7 @@ void Backend::startRecording(const QString &app) {
     m_recorder->start();
     m_shown = m_recorder->session();
     m_lastFile.clear();
-    if (key().isEmpty()) setProblem("noKey", {});
+    if (engine() == "openai" && key().isEmpty()) setProblem("noKey", {});
     m_levels.start();
     if (!app.isEmpty()) m_names.start();
     emit changed();
@@ -226,6 +245,8 @@ QJsonObject Backend::state() const {
                   {"problem", m_problem},
                   {"problemKind", m_problemKind},
                   {"hasKey", !key().isEmpty()},
+                  {"engine", engine()},
+                  {"hasSuperwhisper", !Transcriber::findSuperwhisper().isEmpty()},
                   {"autoRecord", m_autoRecord},
                   {"lastFile", m_lastFile},
                   {"outDir", m_library.outDir()},
@@ -274,6 +295,19 @@ QJsonValue Backend::handle(const QString &cmd, const QJsonObject &args, QString 
     }
     if (cmd == "rename") { rename(args["title"].toString()); return state(); }
     if (cmd == "autoRecord") { setAutoRecord(args["on"].toBool()); return state(); }
+    if (cmd == "engine") {
+        const QString name = args["name"].toString();
+        if (name != "openai" && name != "superwhisper" && name != "auto") {
+            *error = tr("The engine is openai, superwhisper or auto.");
+            return {};
+        }
+        if (name == "superwhisper" && Transcriber::findSuperwhisper().isEmpty()) {
+            *error = tr("Superwhisper isn't installed.");
+            return {};
+        }
+        setEngine(name == "auto" ? QString() : name);
+        return state();
+    }
     if (cmd == "key") { setKey(args["key"].toString()); return state(); }
     if (cmd == "transcript") {
         if (!args.contains("path")) return transcriptText();

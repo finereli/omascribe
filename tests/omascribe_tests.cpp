@@ -177,6 +177,59 @@ private slots:
         QVERIFY(turn.start > 1.5 && turn.start < 2.0);
     }
 
+    // A fake Superwhisper: see tests/fake-superwhisper. Its first turn goes
+    // wrong the way `trouble` says.
+    void superwhisperTurns_data() {
+        QTest::addColumn<QString>("trouble");
+        QTest::newRow("works") << "none";
+        QTest::newRow("busy first") << "busy";
+        QTest::newRow("worker dies first") << "dies";
+        QTest::newRow("a dictation takes its place") << "dictation";
+    }
+    void superwhisperTurns() {
+        QFETCH(QString, trouble);
+        QTemporaryDir dir;
+        const QString fake = dir.filePath("superwhisper");
+        QVERIFY(QFile::copy(QFINDTESTDATA("fake-superwhisper"), fake));
+        QFile::setPermissions(fake, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        QFile f(dir.filePath("trouble"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(trouble.toUtf8());
+        f.close();
+
+        Transcriber t([] { return QString(); });
+        t.local = [] { return true; };
+        t.superwhisper = fake;
+        QSignalSpy turns(&t, &Transcriber::turn), failed(&t, &Transcriber::failed), drained(&t, &Transcriber::drained);
+        QStringList ids;
+        for (const char *who : {"me", "them"}) {
+            const QString id = t.begin(who, 0);
+            t.append(id, QVector<float>(SAMPLE_RATE, 0.1f));
+            ids << id;
+        }
+        for (const auto &id : ids) t.end(id);
+        QTRY_VERIFY_WITH_TIMEOUT(t.idle() && drained.count() > 0, 15000);
+        QCOMPARE(failed.count(), 0);
+        QStringList finals;
+        for (const auto &call : turns) {
+            const Turn turn = call.first().value<Turn>();
+            if (turn.isFinal) { finals << turn.id; QVERIFY(turn.text.startsWith("turn ")); }
+        }
+        finals.sort();
+        ids.sort();
+        QCOMPARE(finals, ids);
+    }
+
+    void withoutSuperwhisperTurnsFailAtOnce() {
+        Transcriber t([] { return QString(); });
+        t.local = [] { return true; };
+        t.superwhisper.clear();
+        QSignalSpy failed(&t, &Transcriber::failed), problem(&t, &Transcriber::problem);
+        t.end(t.begin("me", 0));
+        QCOMPARE(failed.count(), 1);
+        QCOMPARE(problem.first().first().toString(), QString("noSuperwhisper"));
+    }
+
     void onlyEmptyShortNotesAreSlips() {
         Session note;
         note.duration = 7;

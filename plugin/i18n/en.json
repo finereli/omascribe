@@ -26,5 +26,11 @@
   "noCredit": "Your OpenAI account is out of credit.",
   "offlineNet": "Offline. Omascribe keeps the audio and catches up when you're back.",
   "deadMic": "Your microphone is sending pure silence, so your side isn't being recorded. Check it in another app; a restart usually brings it back.",
-  "saved": "Saved"
+  "saved": "Saved",
+  "engine": "Transcribe with",
+  "superwhisperDetail": "Uses the mode and language set in Superwhisper. Each turn is added to its history.",
+  "openaiDetail": "Each turn goes to OpenAI with your key.",
+  "noSuperwhisper": "Superwhisper isn't installed. Choose OpenAI below, or install it.",
+  "superwhisperBusy": "Waiting for Superwhisper. The audio is kept.",
+  "superwhisperFailed": "Superwhisper couldn't transcribe a turn: %1"
 }

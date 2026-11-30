@@ -25,7 +25,8 @@ class Recorder : public QObject {
     Q_OBJECT
 
 public:
-    Recorder(Session session, const QString &directory, std::function<QString()> key, QObject *parent = nullptr);
+    Recorder(Session session, const QString &directory, std::function<QString()> key,
+             std::function<bool()> local, QObject *parent = nullptr);
     ~Recorder() override;
 
     void start();

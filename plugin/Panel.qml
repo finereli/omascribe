@@ -70,6 +70,9 @@ Panel {
     if (st.problemKind === "noKey") return strings.t("noKey")
     if (st.problemKind === "noCredit") return strings.t("noCredit")
     if (st.problemKind === "offline") return strings.t("offlineNet")
+    if (st.problemKind === "noSuperwhisper") return strings.t("noSuperwhisper")
+    if (st.problemKind === "superwhisperBusy") return strings.t("superwhisperBusy")
+    if (st.problemKind === "superwhisper") return strings.t("superwhisperFailed").arg(st.problem)
     if (st.problemKind === "deadMic") return strings.t("deadMic")
     return st.problem || ""
   }
@@ -214,7 +217,7 @@ Panel {
             visible: root.problemText !== ""
             width: parent.width
             text: root.problemText
-            color: root.up && root.st.problemKind !== "offline" ? root.urgent : root.dim
+            color: root.up && root.st.problemKind !== "offline" && root.st.problemKind !== "superwhisperBusy" ? root.urgent : root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
             wrapMode: Text.WordWrap
@@ -407,10 +410,42 @@ Panel {
               }
             }
 
+            // Shown only when there's a choice to make.
+            Text {
+              visible: enginePick.visible
+              textFormat: Text.PlainText
+              text: strings.t("engine")
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+            ButtonGroup {
+              id: enginePick
+              visible: root.up && root.st.hasSuperwhisper === true
+              focusable: false
+              foreground: root.foreground
+              accent: root.accent
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              options: [{ value: "superwhisper", label: "Superwhisper" }, { value: "openai", label: "OpenAI" }]
+              value: root.up ? root.st.engine || "" : ""
+              onChanged: function(v) { svc.call("engine", { name: v }) }
+            }
+            Text {
+              visible: enginePick.visible
+              width: parent.width
+              textFormat: Text.PlainText
+              text: root.st.engine === "superwhisper" ? strings.t("superwhisperDetail") : strings.t("openaiDetail")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+            }
+
             // The key is asked for only until there is one.
             TextField {
               id: keyField
-              visible: root.up && root.st.hasKey === false
+              visible: root.up && root.st.hasKey === false && root.st.engine === "openai"
               width: parent.width
               placeholderText: strings.t("key")
               echoMode: TextInput.Password

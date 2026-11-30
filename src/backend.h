@@ -46,6 +46,8 @@ private:
     void loadSettings();
     void saveSettings();
     void setKey(const QString &key);
+    QString engine() const;
+    void setEngine(const QString &engine);
     void setAutoRecord(bool on);
     void startRecording(const QString &app);
     void stopRecording();
@@ -62,6 +64,7 @@ private:
 
     QString m_settingsPath;
     QString m_key;
+    QString m_engine;            // "openai", "superwhisper", or empty to pick
     bool m_autoRecord = true;
     CallWatcher m_watcher;
     Library m_library;
