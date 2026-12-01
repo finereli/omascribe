@@ -18,7 +18,7 @@ It's dead simple - no summaries, no task lists, nothing except the recording and
 
 ## What you get
 
-- **Any app.** A call is any app that has the microphone open while it plays sound. Nobody has to click anything.
+- **Any app.** A call is any app that has the microphone open while it plays sound. Nobody has to click anything, and you can turn that off.
 - **Who said what.** Your microphone is "Me" and what comes out of your speakers is "Them".
 - **A file per call.** Markdown, with the audio next to it as a stereo `.ogg`: you on the left, them on the right, about 14 MB an hour.
 - **A choice of transcription.** With Superwhisper there's no key to get, and its offline modes keep the speech on your machine. With OpenAI you use your own key, for about 30 cents an hour, and can switch languages mid-call.
@@ -150,7 +150,7 @@ State includes `state` (`idle`, `recording`, `finishing`), `paused`, `title`, `a
 
 | Source | |
 | --- | --- |
-| `src/callwatcher` | Polls `pactl` once a second. A call is one app with both a microphone stream and a playing stream, for 3 seconds. It's over when that's gone for 4. Dictation plays no sound, so it isn't a call |
+| `src/callwatcher` | Polls `pactl` once a second. A call is one app with both a microphone stream and a playing stream, for 3 seconds, that has made a second of sound. It's over when the streams are gone for 4. The sound is measured per stream with `pw-record` and not kept, and only until the call begins. A browser is one app, so dictating in one tab with music in another looks like a call |
 | `src/callinfo` | Names a call from its window title, through `hyprctl`. Meet only; others are named after the app |
 | `src/audiosource` | `pw-record` for the mic and the default sink's monitor. Both follow the default devices |
 | `src/echocanceller` | WebRTC echo cancellation on the mic |

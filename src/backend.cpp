@@ -40,8 +40,8 @@ Backend::Backend(const QString &settingsPath, QObject *parent)
     loadSettings();
     connect(&m_watcher, &CallWatcher::started, this, [this](const QString &app) {
         if (!m_recorder && m_autoRecord) startRecording(app);
-        else if (!m_recorder)
-            notify(tr("Call in %1").arg(CallInfo::current(app).app), tr("Click Omascribe in the bar to record it."));
+        // With auto-record off you've said you'll decide, so no notification;
+        // the panel and the icon's tooltip say there's a call.
         emit changed();
     });
     connect(&m_watcher, &CallWatcher::ended, this, [this](const QString &app) {

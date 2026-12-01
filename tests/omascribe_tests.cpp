@@ -69,13 +69,59 @@ private slots:
 
     void aCallIsAnAppListeningAndPlaying() {
         const QJsonArray mic{stream("chromium"), stream("pw-record"), stream("", true)};
-        QCOMPARE(CallWatcher::callingApp(mic, QJsonArray{stream("chromium")}), QString("chromium"));
+        QCOMPARE(CallWatcher::callingApps(mic, QJsonArray{stream("chromium")}), QStringList("chromium"));
         // Dictation uses the mic without playing anything.
-        QCOMPARE(CallWatcher::callingApp(QJsonArray{stream("superwhisper")}, QJsonArray{stream("spotify")}),
-                 QString());
+        QCOMPARE(CallWatcher::callingApps(QJsonArray{stream("superwhisper")}, QJsonArray{stream("spotify")}),
+                 QStringList());
         // Scribe's own capture doesn't count.
-        QCOMPARE(CallWatcher::callingApp(QJsonArray{stream("pw-record")}, QJsonArray{stream("pw-record")}),
-                 QString());
+        QCOMPARE(CallWatcher::callingApps(QJsonArray{stream("pw-record")}, QJsonArray{stream("pw-record")}),
+                 QStringList());
+    }
+
+    // A level meter for the mic opens a silent output stream (a voice
+    // assistant listening to you), and that isn't a call.
+    void aSilentAppIsNotACall() {
+        CallWatcher w;
+        QSignalSpy started(&w, &CallWatcher::started), ended(&w, &CallWatcher::ended);
+        for (int i = 0; i < 30; i++) w.observe("chromium", false);
+        QCOMPARE(started.count(), 0);
+        w.observe("chromium", true);
+        QCOMPARE(started.count(), 1);
+        // Once it's on, a quiet call is still a call.
+        for (int i = 0; i < 30; i++) w.observe("chromium", false);
+        QCOMPARE(ended.count(), 0);
+    }
+
+    void aSilentAppDoesNotHideACallInAnother() {
+        const QJsonArray mics{stream("chromium"), stream("zoom")}, sinks{stream("zoom"), stream("chromium")};
+        const QStringList apps = CallWatcher::callingApps(mics, sinks);
+        QCOMPARE(apps, (QStringList{"chromium", "zoom"}));
+        QCOMPARE(CallWatcher::pick(apps, "", {"zoom"}), QString("zoom"));
+        QCOMPARE(CallWatcher::pick(apps, "zoom", {}), QString("zoom"));
+        QCOMPARE(CallWatcher::pick(apps, "", {}), QString("chromium"));
+        QCOMPARE(CallWatcher::pick({}, "zoom", {}), QString());
+    }
+
+    void soundIsCountedInSeconds() {
+        auto bytes = [](const QVector<float> &v) {
+            return QByteArray(reinterpret_cast<const char *>(v.constData()), v.size() * qsizetype(sizeof(float)));
+        };
+        QVector<float> tone(SAMPLE_RATE);
+        for (int i = 0; i < tone.size(); i++) tone[i] = 0.1f * std::sin(i * 0.2f);
+        QCOMPARE(CallWatcher::soundIn(bytes(QVector<float>(SAMPLE_RATE, 0.0f))), 0.0);
+        QCOMPARE(CallWatcher::soundIn(bytes(QVector<float>(SAMPLE_RATE, 0.0002f))), 0.0);
+        QCOMPARE(CallWatcher::soundIn(bytes(tone)), 1.0);
+        QVERIFY(CallWatcher::soundIn(bytes(tone.mid(0, SAMPLE_RATE * 45 / 100))) < CallWatcher().enoughSound);
+    }
+
+    void onlyTheAppsOwnStreamsAreHeard() {
+        auto playing = [](const char *binary, int serial) {
+            return QJsonObject{{"properties", QJsonObject{{"application.process.binary", binary},
+                                                          {"object.serial", QString::number(serial)}}}};
+        };
+        const QJsonArray sinks{playing("chromium", 7), playing("spotify", 8), playing("chromium", 9)};
+        QCOMPARE(CallWatcher::streamsOf(sinks, "chromium"), (QSet<QString>{"7", "9"}));
+        QCOMPARE(CallWatcher::streamsOf(sinks, ""), QSet<QString>());
     }
 
     void callsStartAndEndAfterAFewSeconds() {
