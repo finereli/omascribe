@@ -75,7 +75,7 @@ void Backend::loadSettings() {
     const auto o = QJsonDocument::fromJson(f.readAll()).object();
     m_key = o["key"].toString();
     m_engine = o["engine"].toString();
-    m_autoRecord = o["autoRecord"].toBool(true);
+    m_autoRecord = o["autoRecord"].toBool();
 }
 
 // The key is the only secret, so the file is readable by you alone.

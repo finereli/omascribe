@@ -4,7 +4,7 @@
 //
 // Everything about the call is saved as it happens, under
 // ~/.local/share/scribe/calls/<id>/: session.json after every turn, and each
-// side's audio as Opus. If Scribe dies mid-call, the next start finishes the
+// side's audio as Opus. If Omascribe dies mid-call, the next start finishes the
 // call from session.json and writes its transcript (see Library).
 
 #include <QElapsedTimer>

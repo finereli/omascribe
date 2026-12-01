@@ -8,7 +8,7 @@
   "listening": "Listening for calls",
   "autoOff": "Auto-record is off",
   "offline": "Omascribe isn't running",
-  "offlineDetail": "Start it with: systemctl --user enable --now omascribe",
+  "offlineDetail": "Start it with: omascribe setup",
   "record": "Record (Space)",
   "stop": "Stop (Space)",
   "me": "Me",

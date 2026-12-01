@@ -5,8 +5,8 @@ import qs.Commons as Commons
 import qs.Ui
 import "Text.js" as T
 
-// Omascribe in the bar: a microphone that's dim while it listens, takes the
-// accent when it sees a call, and turns the urgent color while recording.
+// Omascribe in the bar: a microphone, outlined while idle and filled while
+// recording.
 // The panel is a remote for the omascribe service (see ../src), which does
 // the recording whether or not the panel is open.
 Panel {

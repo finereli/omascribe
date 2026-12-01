@@ -11,7 +11,7 @@ Library::Library(const QString &dataDir, const QString &outDir)
     : m_data(!dataDir.isEmpty() ? dataDir
                                 : QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/omascribe"),
       m_out(!outDir.isEmpty() ? outDir
-                              : QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + "/Scribe") {}
+                              : QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + "/Omascribe") {}
 
 QString Library::write(Session &session) {
     QDir().mkpath(m_out);

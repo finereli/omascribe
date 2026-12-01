@@ -2,8 +2,7 @@
 
 // Where calls live. Each call's working copy is in
 // ~/.local/share/omascribe/calls/<id>/ (session.json and the audio), and its
-// transcript is a Markdown file in ~/Downloads/Scribe/, the same folder the
-// Scribe browser extension writes to, so agents find every call in one place.
+// transcript is a Markdown file in ~/Downloads/Omascribe/, so agents find every call in one place.
 
 #include <QString>
 

@@ -1,0 +1,23 @@
+name: Build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04, image: "archlinux:base-devel" }
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pacman -Syu --noconfirm --needed qt6-base pipewire-audio libpulse ffmpeg webrtc-audio-processing-1 libnotify
+      - run: bin/test
+      - name: Package
+        run: |
+          useradd -m builder && chown -R builder .
+          cd pkgbuild && runuser -u builder -- makepkg -f
+      - run: pacman -U --noconfirm pkgbuild/*.pkg.tar.* && omascribe --version

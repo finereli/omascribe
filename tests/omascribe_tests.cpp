@@ -73,7 +73,7 @@ private slots:
         // Dictation uses the mic without playing anything.
         QCOMPARE(CallWatcher::callingApps(QJsonArray{stream("superwhisper")}, QJsonArray{stream("spotify")}),
                  QStringList());
-        // Scribe's own capture doesn't count.
+        // Omascribe's own capture doesn't count.
         QCOMPARE(CallWatcher::callingApps(QJsonArray{stream("pw-record")}, QJsonArray{stream("pw-record")}),
                  QStringList());
     }

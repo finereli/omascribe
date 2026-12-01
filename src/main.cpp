@@ -4,11 +4,14 @@
 // command sent to it over its socket, for the terminal and for agents.
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTextStream>
 #include <csignal>
 
@@ -17,6 +20,7 @@
 
 static const char *USAGE = R"(Usage: omascribe <command>
 
+  setup              Put it in the bar, and start it now and at login
   serve              Run the service (systemd does this)
   status [--json]    What it's doing
   toggle             Record, or stop recording
@@ -29,7 +33,7 @@ static const char *USAGE = R"(Usage: omascribe <command>
   transcript         Print the current or last call's transcript
   open <path>        Open a transcript in your Markdown app, or a folder
 
-Transcripts are Markdown files in ~/Downloads/Scribe/.
+Transcripts are Markdown files in ~/Downloads/Omascribe/.
 )";
 
 static int serve(QCoreApplication &app) {
@@ -48,6 +52,37 @@ static int serve(QCoreApplication &app) {
     std::signal(SIGINT, quit);
     backend.start();
     return app.exec();
+}
+
+static bool run(const QString &program, const QStringList &args) {
+    if (QProcess::execute(program, args) == 0) return true;
+    QTextStream(stderr) << "This failed: " << program << " " << args.join(' ') << "\n";
+    return false;
+}
+
+// A package can't do this: the service and the bar belong to each user.
+static int setup() {
+    QTextStream err(stderr);
+    const QString plugin = QStringLiteral("/usr/share/omascribe/plugin");
+    const QString plugins = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/omarchy/plugins";
+    const QString link = plugins + "/omascribe";
+    if (!run("systemctl", {"--user", "daemon-reload"}) || !run("systemctl", {"--user", "enable", "--now", "omascribe"})) return 1;
+    if (QStandardPaths::findExecutable("omarchy").isEmpty()) {
+        err << "Omascribe is running. The bar widget needs Omarchy; use the commands here without it.\n";
+        return 0;
+    }
+    // A link of your own, to a clone you're working on, stays.
+    const QFileInfo existing(link);
+    if (!existing.exists()) {
+        if (existing.isSymLink()) QFile::remove(link);
+        if (!QDir().mkpath(plugins) || !QFile::link(plugin, link)) {
+            err << "Couldn't link " << plugin << " into " << plugins << ".\n";
+            return 1;
+        }
+    }
+    if (!run("omarchy-shell", {"shell", "rescanPlugins"}) || !run("omarchy", {"bar", "put", "omascribe"})) return 1;
+    QTextStream(stdout) << "Omascribe is in the bar.\n";
+    return 0;
 }
 
 static int command(const QString &cmd, const QJsonObject &args, bool json) {
@@ -98,6 +133,7 @@ int main(int argc, char *argv[]) {
     const QString cmd = a.value(0);
 
     if (cmd == "serve") return serve(app);
+    if (cmd == "setup") return setup();
     if (cmd == "status" || cmd == "toggle" || cmd == "start" || cmd == "stop" || cmd == "transcript" || cmd == "pause" || cmd == "resume")
         return command(cmd, {}, json);
     if (cmd == "rename" && a.size() > 1) return command("rename", {{"title", a.mid(1).join(' ')}}, json);

@@ -65,7 +65,7 @@ private:
     QString m_settingsPath;
     QString m_key;
     QString m_engine;            // "openai", "superwhisper", or empty to pick
-    bool m_autoRecord = true;
+    bool m_autoRecord = false;
     CallWatcher m_watcher;
     Library m_library;
     Recorder *m_recorder = nullptr;

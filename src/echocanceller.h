@@ -3,7 +3,7 @@
 // Takes the other side of the call back out of the microphone, with WebRTC's
 // echo canceller, the one Chrome uses. On laptop speakers the mic hears the
 // call too, and without this every remote line would come back a second
-// time as "Me". Scribe has both signals in hand, so it cancels the echo
+// time as "Me". Omascribe has both signals in hand, so it cancels the echo
 // itself rather than asking PipeWire to.
 
 #include <QVector>

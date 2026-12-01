@@ -8,10 +8,10 @@ AudioSource::AudioSource(Kind kind, QObject *parent) : QObject(parent), m_kind(k
     connect(&m_process, &QProcess::finished, this, [this](int code) {
         if (!m_running) return;
         const QString err = QString::fromUtf8(m_process.readAllStandardError()).trimmed();
-        qWarning("Scribe: pw-record (%s) exited with %d: %s", m_kind == Microphone ? "mic" : "speakers", code,
+        qWarning("Omascribe: pw-record (%s) exited with %d: %s", m_kind == Microphone ? "mic" : "speakers", code,
                  qPrintable(err));
         if (++m_restarts > 20) {
-            emit failed(tr("Scribe lost the %1 and couldn't get it back.")
+            emit failed(tr("Omascribe lost the %1 and couldn't get it back.")
                             .arg(m_kind == Microphone ? tr("microphone") : tr("call audio")));
             return;
         }
@@ -36,8 +36,8 @@ void AudioSource::start() {
 void AudioSource::launch() {
     m_pending.clear();
     QStringList args{"--raw", "--rate", "16000", "--channels", "1", "--format", "f32", "--latency", "20ms",
-                     "-P", m_kind == Microphone ? "{ node.name = scribe-mic, media.name = \"Scribe microphone\" }"
-                                                : "{ node.name = scribe-speakers, media.name = \"Scribe call audio\", "
+                     "-P", m_kind == Microphone ? "{ node.name = omascribe-mic, media.name = \"Omascribe microphone\" }"
+                                                : "{ node.name = omascribe-speakers, media.name = \"Omascribe call audio\", "
                                                   "stream.capture.sink = true }",
                      "-"};
     m_process.start("pw-record", args);

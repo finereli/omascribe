@@ -5,7 +5,8 @@ pkgdesc='Records and transcribes your calls in any app, from the Omarchy bar'
 arch=('x86_64' 'aarch64')
 url='https://github.com/finereli/omascribe'
 license=('MIT')
-depends=('qt6-base' 'pipewire' 'libpulse' 'ffmpeg' 'webrtc-audio-processing-1' 'libnotify')
+install='omascribe.install'
+depends=('qt6-base' 'pipewire-audio' 'libpulse' 'ffmpeg' 'webrtc-audio-processing-1' 'libnotify')
 makedepends=('gcc' 'make')
 source=()
 sha256sums=()
@@ -21,7 +22,7 @@ package() {
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$startdir/omascribe.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/omascribe.svg"
   install -Dm644 "$startdir/omascribe.service" "$pkgdir/usr/lib/systemd/user/omascribe.service"
-  # The bar plugin. Link it into ~/.config/omarchy/plugins to use it.
+  # The bar plugin. `omascribe setup` links it into ~/.config/omarchy/plugins.
   for f in manifest.json Panel.qml Service.qml Text.js i18n/en.json; do
     install -Dm644 "plugin/$f" "$pkgdir/usr/share/omascribe/plugin/$f"
   done

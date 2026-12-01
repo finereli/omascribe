@@ -2,9 +2,11 @@
 
 Omascribe is a simple call recorder/transcriber in the [Omarchy](https://omarchy.org) bar.
 
-It starts transcribing as soon as you start a call (Google Meet, WhatsApp, Zoom, Slack or anything else that uses your microphone and speaker at the same time), and stops when the call ends. It's free and open source and there's no bot joining the call (I hated that we needed to do this for a few years!)
+Turn on "Record automatically" and it starts transcribing as soon as you start a call (Google Meet, WhatsApp, Zoom, Slack or anything else that uses your microphone and speaker at the same time), and stops when the call ends. It's free and open source and there's no bot joining the call (I hated that we needed to do this for a few years!)
 
-At the end of the call, the transcript and the audio get saved in `~/Downloads/Scribe/`.
+At the end of the call, the transcript and the audio get saved in `~/Downloads/Omascribe/`.
+
+![The Omascribe panel: recent calls on the left, a call being recorded on the right](docs/panel.png)
 
 ## Why I made this
 
@@ -18,7 +20,7 @@ It's dead simple - no summaries, no task lists, nothing except the recording and
 
 ## What you get
 
-- **Any app.** A call is any app that has the microphone open while it plays sound. Nobody has to click anything, and you can turn that off.
+- **Any app.** A call is any app that has the microphone open while it plays sound. With automatic recording on, nobody has to click anything. It's off until you turn it on.
 - **Who said what.** Your microphone is "Me" and what comes out of your speakers is "Them".
 - **A file per call.** Markdown, with the audio next to it as a stereo `.ogg`: you on the left, them on the right, about 14 MB an hour.
 - **A choice of transcription.** With Superwhisper there's no key to get, and its offline modes keep the speech on your machine. With OpenAI you use your own key, for about 30 cents an hour, and can switch languages mid-call.
@@ -27,16 +29,18 @@ It's dead simple - no summaries, no task lists, nothing except the recording and
 
 ## Next to the alternatives
 
-I looked these up in November 2026. They change a lot, so make sure to check.
+I looked these up in November and December 2026. They change a lot, so make sure to check.
 
-| | Omascribe | [Anarlog](https://github.com/fastrepl/anarlog) (was Hyprnote) | [Meetily](https://github.com/Zackriya-Solutions/meetily) | [Granola](https://www.granola.ai) | [Fathom](https://www.fathom.ai) |
-|---|---|---|---|---|---|
-| On Linux | Arch package, x86_64 and ARM | AppImage and .deb, x86_64 and ARM | AppImage and .deb, x86_64 | No official app | No desktop app, so a bot joins the call. Recording without one is still rolling out |
-| Where you use it | The Omarchy bar, or a terminal | An app with a notes editor | An app | An app with a notes editor | A web app |
-| Transcription | Superwhisper, or OpenAI with your key | A provider you choose; on-device models on some Macs | Whisper or Parakeet on your machine | Their cloud | Their cloud |
-| Your transcripts | Markdown files | A local SQLite database, with Markdown export | Stored by the app on your machine | Their cloud | Their cloud |
-| Summaries | None; use your own AI | Built in, with your own AI or theirs | Built in, local or cloud | Built in | Built in |
-| Price | Free. With OpenAI, about 30 cents an hour | Free, with paid hosting | Free, with a paid Pro | Free tier, paid plans | Free plan, paid from $15 a month |
+| | Omascribe | [Meeting Recorder](https://github.com/jankeesvw/omarchy-meeting-recorder) | [Anarlog](https://github.com/fastrepl/anarlog) (was Hyprnote) | [Meetily](https://github.com/Zackriya-Solutions/meetily) | [Granola](https://www.granola.ai) | [Fathom](https://www.fathom.ai) |
+|---|---|---|---|---|---|---|
+| On Linux | Arch package, x86_64 and ARM | Arch package, x86_64 | AppImage and .deb, x86_64 and ARM | AppImage and .deb, x86_64 | No official app | No desktop app, so a bot joins the call. Recording without one is still rolling out |
+| Where you use it | The Omarchy bar, or a terminal | An app, with a bar widget | An app with a notes editor | An app | An app with a notes editor | A web app |
+| Transcription | Superwhisper, or OpenAI with your key, during the call | Whisper on your machine, after the call | A provider you choose; on-device models on some Macs | Whisper or Parakeet on your machine | Their cloud | Their cloud |
+| Your transcripts | Markdown files | Markdown files, with a player | A local SQLite database, with Markdown export | Stored by the app on your machine | Their cloud | Their cloud |
+| Summaries | None; use your own AI | Chapters, by your own agent | Built in, with your own AI or theirs | Built in, local or cloud | Built in | Built in |
+| Price | Free. With OpenAI, about 30 cents an hour | Free | Free, with paid hosting | Free, with a paid Pro | Free tier, paid plans | Free plan, paid from $15 a month |
+
+On Omarchy, [Meeting Recorder](https://github.com/jankeesvw/omarchy-meeting-recorder) is the closest to this. It has a lot more in it: a player, names for speakers, editing, imports, video, and everything stays on your machine. If that's what you want, use it. Omascribe is smaller: it notices the call, writes it down as you talk, and runs on ARM too.
 
 If you want notes written for you in a full app, Anarlog is the one I'd look at on Linux. If no audio may leave your machine and you want summaries too, look at Meetily. Omascribe is for people who already have an AI agent they like and just want a good transcript to give it.
 
@@ -47,20 +51,30 @@ If you want notes written for you in a full app, Anarlog is the one I'd look at 
 - With Superwhisper, every turn is also added to its dictation history.
 - Everything your speakers play during a call is "Them", including a video in another tab. On a group call, so is everyone else.
 - The panel is in English only so far.
-- I run it on ARM (a MacBook Air with Asahi). The package allows x86_64, but nobody has tried it there yet.
+- I run it on ARM (a MacBook Air with Asahi). The package allows x86_64, and it's built and tested there on every push, but nobody has used it on a call there yet.
 
 ## Install
 
 ```sh
 git clone https://github.com/finereli/omascribe && cd omascribe
 bin/install                                   # builds and installs the package
-systemctl --user enable --now omascribe       # starts it now and at login
-mkdir -p ~/.config/omarchy/plugins
-ln -s /usr/share/omascribe/plugin ~/.config/omarchy/plugins/omascribe
-omarchy bar put omascribe
+omascribe setup                               # puts it in the bar, and starts it now and at login
 ```
 
+To record calls by itself, turn on "Record automatically" in the panel, or run `omascribe auto on`.
+
 If you have Superwhisper, that's all. Otherwise paste an [OpenAI key](https://platform.openai.com/api-keys) into the panel, or run `omascribe key sk-...`.
+
+## Remove
+
+```sh
+systemctl --user disable --now omascribe
+omarchy plugin disable omascribe
+rm ~/.config/omarchy/plugins/omascribe        # the link setup made
+sudo pacman -R omascribe
+```
+
+Your calls stay in `~/Downloads/Omascribe/`. The key and settings are in `~/.config/omascribe/`.
 
 ## Use
 
@@ -87,7 +101,7 @@ The rest is reference, for coding agents and for people working on Omascribe.
 
 ## Reading calls
 
-Transcripts are `~/Downloads/Scribe/YYYY-MM-DD HHMM Title.md`, in local time. Audio has the same name with `.ogg`. A second file with the same name gets ` (2)`. The folder is shared with the Scribe browser extension, which has the same format.
+Transcripts are `~/Downloads/Omascribe/YYYY-MM-DD HHMM Title.md`, in local time. Audio has the same name with `.ogg`. A second file with the same name gets ` (2)`. The Scribe browser extension writes the same format, to `~/Downloads/Scribe/`.
 
 ```
 ---
@@ -114,11 +128,12 @@ scribe_id: 6f1c...
 
 | Command | |
 | --- | --- |
+| `omascribe setup` | Start the service now and at login, and put the widget in the bar. Safe to run again |
 | `omascribe status [--json]` | What it's doing, and the last file |
 | `omascribe start`, `stop`, `toggle` | Record, or stop. Prefer `start` and `stop` in scripts: they can't do the opposite of what you meant |
 | `omascribe pause`, `resume` | Pause without ending the recording |
 | `omascribe rename <title>` | Rename the current or last call. The file name stays |
-| `omascribe auto on\|off` | Record calls automatically |
+| `omascribe auto on\|off` | Record calls automatically. Off until you turn it on |
 | `omascribe engine openai\|superwhisper\|auto` | `auto` is OpenAI if there's a key, else Superwhisper if it's installed |
 | `omascribe key <key>` | Save an OpenAI key. `OPENAI_API_KEY` is used if there's none |
 | `omascribe transcript` | Print the current or last call |
@@ -138,7 +153,7 @@ State includes `state` (`idle`, `recording`, `finishing`), `paused`, `title`, `a
 
 | Path | |
 | --- | --- |
-| `~/Downloads/Scribe/` | Transcripts and audio |
+| `~/Downloads/Omascribe/` | Transcripts and audio |
 | `~/.local/share/omascribe/calls/<id>/` | Each call's working copy: `session.json`, saved after every turn, and each side's audio until it's merged |
 | `~/.config/omascribe/settings.json` | Key, engine and auto-record. Mode 0600. Don't print it |
 | `~/.config/omarchy/plugins/omascribe` | Link to the bar plugin |
