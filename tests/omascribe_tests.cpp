@@ -48,7 +48,8 @@ private slots:
 
     void markdownMatchesTheExtension() {
         const QString md = Transcript::markdown(sample());
-        QVERIFY(md.startsWith("---\ntitle: \"Weekly with Dana\"\ndate: 2026-11-12T16:30:00"));
+        const QString head = "---\ntitle: \"Weekly with Dana\"\ndate: 2026-11-12T16:30:00";
+        QCOMPARE(md.left(head.size()), head);
         QVERIFY(md.contains("duration: \"42:10\"\napp: \"Google Meet\"\nwith: \"Dana Levi\"\n"
                             "people: [\"Dana Levi\", \"Omer\"]\nscribe_id: abc\n---\n\n# Weekly with Dana\n\n"));
         // Consecutive turns join into one paragraph; pending turns are left out.
