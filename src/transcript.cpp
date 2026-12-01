@@ -114,7 +114,7 @@ bool isEcho(const Turn &mine, const Turn &theirs) {
 }
 
 static QDateTime local(qint64 ms) {
-    return QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::systemTimeZone());
+    return QDateTime::fromMSecsSinceEpoch(ms);
 }
 
 // Named after the call's date and title, in local time, so ls sorts by date.
